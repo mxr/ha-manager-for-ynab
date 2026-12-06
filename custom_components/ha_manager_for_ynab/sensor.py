@@ -4,14 +4,13 @@ from contextlib import suppress
 from typing import TYPE_CHECKING
 from typing import override
 
-from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.sensor import RestoreSensor
 from homeassistant.components.sensor import SensorEntityDescription
 from homeassistant.components.sensor import SensorStateClass
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.const import STATE_UNKNOWN
 from homeassistant.helpers.device_registry import DeviceEntryType
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import DOMAIN
 from .const import NAME
@@ -62,7 +61,7 @@ async def async_setup_entry(
     )
 
 
-class ManagerForYnabCountSensor(RestoreEntity, SensorEntity):
+class ManagerForYnabCountSensor(RestoreSensor):
     """Sensor that exposes a restored runtime count."""
 
     _attr_has_entity_name = True
@@ -77,7 +76,7 @@ class ManagerForYnabCountSensor(RestoreEntity, SensorEntity):
     ) -> None:
         """Initialize the sensor."""
         self._runtime_data = runtime_data
-        self.entity_description = description  # pyrefly: ignore[bad-override-mutable-attribute]
+        self.entity_description = description
         self._native_value_getter = native_value_getter
         self._native_value_setter = native_value_setter
         self._attr_unique_id = f"{entry_id}_{description.key}"
