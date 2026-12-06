@@ -77,7 +77,7 @@ class ManagerForYnabCountSensor(RestoreEntity, SensorEntity):
     ) -> None:
         """Initialize the sensor."""
         self._runtime_data = runtime_data
-        self.entity_description = description
+        self.entity_description = description  # pyrefly: ignore[bad-override-mutable-attribute]
         self._native_value_getter = native_value_getter
         self._native_value_setter = native_value_setter
         self._attr_unique_id = f"{entry_id}_{description.key}"
@@ -105,7 +105,7 @@ class ManagerForYnabCountSensor(RestoreEntity, SensorEntity):
             self._runtime_data.async_add_listener(self.async_write_ha_state)
         )
 
-    @property
+    @property  # zuban: ignore[misc]
     @override
     def native_value(self) -> int | None:  # pyright: ignore[reportIncompatibleVariableOverride] # ty: ignore[incompatible-property-override]
         """Return the latest count."""
