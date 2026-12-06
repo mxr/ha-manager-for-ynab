@@ -22,11 +22,14 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.service import async_get_cached_service_description
 from homeassistant.setup import async_setup_component
 from manager_for_ynab.auto_approve import AutoApproveResult
+from manager_for_ynab.delete_payees import DeletePayeesResult
+from manager_for_ynab.delete_payees import Payee
 from manager_for_ynab.pending_transaction import PendingTransactionResult
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.ha_manager_for_ynab import ADD_TRANSACTION_SCHEMA
 from custom_components.ha_manager_for_ynab import AUTO_APPROVE_SCHEMA
+from custom_components.ha_manager_for_ynab import DELETE_UNUSED_PAYEES_SCHEMA
 from custom_components.ha_manager_for_ynab import PENDING_TRANSACTION_SCHEMA
 from custom_components.ha_manager_for_ynab import SQLITE_EXPORT_SCHEMA
 from custom_components.ha_manager_for_ynab import SQLITE_QUERY_SCHEMA
@@ -42,6 +45,7 @@ from custom_components.ha_manager_for_ynab.const import CONF_TOKEN
 from custom_components.ha_manager_for_ynab.const import DOMAIN
 from custom_components.ha_manager_for_ynab.const import SERVICE_ADD_TRANSACTION
 from custom_components.ha_manager_for_ynab.const import SERVICE_AUTO_APPROVE
+from custom_components.ha_manager_for_ynab.const import SERVICE_DELETE_UNUSED_PAYEES
 from custom_components.ha_manager_for_ynab.const import SERVICE_PENDING_TRANSACTION
 from custom_components.ha_manager_for_ynab.const import SERVICE_SQLITE_EXPORT
 from custom_components.ha_manager_for_ynab.const import SERVICE_SQLITE_QUERY
@@ -309,6 +313,11 @@ def test_service_schemas_default_values(_current_local_date: Mock) -> None:
         "sync": True,
         "quiet": False,
     }
+    assert DELETE_UNUSED_PAYEES_SCHEMA({}) == {
+        "for_real": False,
+        "sync": True,
+        "quiet": False,
+    }
     assert SQLITE_EXPORT_SCHEMA({}) == {"full_refresh": False, "quiet": False}
     assert SQLITE_QUERY_SCHEMA({"sql": "select 1"}) == {"sync": True, "sql": "select 1"}
     assert ADD_TRANSACTION_SCHEMA(
@@ -391,6 +400,47 @@ async def test_api_run_auto_approve(auto_approve: AsyncMock) -> None:
         for_real=True,
         quiet=False,
         token_override="token",
+    )
+
+
+@patch(
+    "custom_components.ha_manager_for_ynab._api.delete_payees",
+    new_callable=AsyncMock,
+    return_value=DeletePayeesResult(
+        plan_id="plan-1",
+        payees=[
+            Payee(id="payee-1", name="Store", deleted=True),
+            Payee(id="payee-2", name="Cafe", deleted=False),
+        ],
+    ),
+)
+@pytest.mark.asyncio
+async def test_api_run_delete_unused_payees(delete_payees: AsyncMock) -> None:
+    ret = await _api.run_delete_unused_payees(
+        "token",
+        Path("/tmp/db.sqlite3"),
+        plan_id="plan-1",
+        for_real=True,
+        sync=False,
+        quiet=True,
+    )
+
+    assert ret == {
+        "plan_id": "plan-1",
+        "payees": [
+            {"id": "payee-1", "name": "Store", "deleted": True},
+            {"id": "payee-2", "name": "Cafe", "deleted": False},
+        ],
+    }
+    delete_payees.assert_awaited_once_with(
+        plan_id="plan-1",
+        payee_ids=[],
+        for_real=True,
+        db=Path("/tmp/db.sqlite3"),
+        full_refresh=False,
+        should_sync=False,
+        token_override="token",
+        quiet=True,
     )
 
 
@@ -872,6 +922,7 @@ async def test_async_setup_registers_services(hass: HomeAssistant) -> None:
 
     assert setup_ok is True
     assert hass.services.has_service(DOMAIN, SERVICE_AUTO_APPROVE)
+    assert hass.services.has_service(DOMAIN, SERVICE_DELETE_UNUSED_PAYEES)
     assert hass.services.has_service(DOMAIN, SERVICE_ADD_TRANSACTION)
     assert hass.services.has_service(DOMAIN, SERVICE_PENDING_TRANSACTION)
     assert hass.services.has_service(DOMAIN, SERVICE_SQLITE_EXPORT)
@@ -886,6 +937,7 @@ async def test_async_setup_keeps_existing_services(hass: HomeAssistant) -> None:
     await _async_register_services(hass)
 
     assert hass.services.has_service(DOMAIN, SERVICE_AUTO_APPROVE)
+    assert hass.services.has_service(DOMAIN, SERVICE_DELETE_UNUSED_PAYEES)
     assert hass.services.has_service(DOMAIN, SERVICE_ADD_TRANSACTION)
     assert hass.services.has_service(DOMAIN, SERVICE_PENDING_TRANSACTION)
     assert hass.services.has_service(DOMAIN, SERVICE_SQLITE_EXPORT)
@@ -932,6 +984,7 @@ async def test_install_via_config_flow(hass: HomeAssistant, tmp_path: Path) -> N
         "pending_transaction_updated_count",
     }
     assert hass.services.has_service(DOMAIN, SERVICE_AUTO_APPROVE)
+    assert hass.services.has_service(DOMAIN, SERVICE_DELETE_UNUSED_PAYEES)
     assert hass.services.has_service(DOMAIN, SERVICE_ADD_TRANSACTION)
     assert hass.services.has_service(DOMAIN, SERVICE_PENDING_TRANSACTION)
     assert hass.services.has_service(DOMAIN, SERVICE_SQLITE_EXPORT)
@@ -1142,6 +1195,13 @@ async def test_service_raises_without_a_loaded_entry(hass: HomeAssistant) -> Non
     return_value={"plans": ["Budget"]},
 )
 @patch(
+    "custom_components.ha_manager_for_ynab._api.run_delete_unused_payees",
+    return_value={
+        "plan_id": "plan-1",
+        "payees": [{"id": "payee-1", "name": "Store", "deleted": True}],
+    },
+)
+@patch(
     "custom_components.ha_manager_for_ynab._api.run_add_transaction", return_value=None
 )
 @patch(
@@ -1161,6 +1221,7 @@ async def test_register_services_success_and_idempotence(
     run_pending_transaction: Mock,
     run_sqlite_export: Mock,
     run_add_transaction: Mock,
+    run_delete_unused_payees: Mock,
     get_add_transaction_options: AsyncMock,
     run_sql_query: AsyncMock,
     hass: HomeAssistant,
@@ -1178,6 +1239,13 @@ async def test_register_services_success_and_idempotence(
         SERVICE_PENDING_TRANSACTION,
         {"for_real": True, "sync": True, "quiet": True},
         blocking=True,
+    )
+    delete_result = await hass.services.async_call(
+        DOMAIN,
+        SERVICE_DELETE_UNUSED_PAYEES,
+        {"plan_id": "plan-1", "for_real": True, "sync": True, "quiet": True},
+        blocking=True,
+        return_response=True,
     )
     await hass.services.async_call(
         DOMAIN,
@@ -1238,6 +1306,18 @@ async def test_register_services_success_and_idempotence(
             call("token", Path("/tmp/db.sqlite3"), full_refresh=False, quiet=True),
         ]
     )
+    assert delete_result == {
+        "plan_id": "plan-1",
+        "payees": [{"id": "payee-1", "name": "Store", "deleted": True}],
+    }
+    run_delete_unused_payees.assert_called_once_with(
+        "token",
+        Path("/tmp/db.sqlite3"),
+        plan_id="plan-1",
+        for_real=True,
+        sync=True,
+        quiet=True,
+    )
     run_sql_query.assert_awaited_once_with(Path("/tmp/db.sqlite3"), "select 1")
     run_add_transaction.assert_called_once_with(
         "token",
@@ -1253,10 +1333,14 @@ async def test_register_services_success_and_idempotence(
         sync=True,
         quiet=True,
     )
-    assert get_add_transaction_options.await_count == 6
-    get_add_transaction_options.assert_has_awaits([call(Path("/tmp/db.sqlite3"))] * 6)
+    assert get_add_transaction_options.await_count == 7
+    get_add_transaction_options.assert_has_awaits([call(Path("/tmp/db.sqlite3"))] * 7)
 
 
+@patch(
+    "custom_components.ha_manager_for_ynab._api.run_delete_unused_payees",
+    return_value={"plan_id": "plan-1", "payees": []},
+)
 @patch(
     "custom_components.ha_manager_for_ynab._api.run_add_transaction", return_value=None
 )
@@ -1273,10 +1357,17 @@ async def test_register_services_sync_false_skips_schema_refresh(
     run_auto_approve: Mock,
     run_pending_transaction: Mock,
     run_add_transaction: Mock,
+    run_delete_unused_payees: Mock,
     hass: HomeAssistant,
 ) -> None:
     await setup_integration(hass)
 
+    await hass.services.async_call(
+        DOMAIN,
+        SERVICE_DELETE_UNUSED_PAYEES,
+        {"for_real": True, "sync": False, "quiet": True},
+        blocking=True,
+    )
     await hass.services.async_call(
         DOMAIN,
         SERVICE_AUTO_APPROVE,
@@ -1322,6 +1413,14 @@ async def test_register_services_sync_false_skips_schema_refresh(
     run_auto_approve.assert_called_once()
     run_pending_transaction.assert_called_once()
     run_add_transaction.assert_called_once()
+    run_delete_unused_payees.assert_called_once_with(
+        "token",
+        Path("/tmp/db.sqlite3"),
+        plan_id=None,
+        for_real=True,
+        sync=False,
+        quiet=True,
+    )
 
 
 @patch(
@@ -1382,6 +1481,10 @@ async def test_add_transaction_service_uses_current_date_by_default(
 
 
 @patch(
+    "custom_components.ha_manager_for_ynab._api.run_delete_unused_payees",
+    side_effect=RuntimeError("boom"),
+)
+@patch(
     "custom_components.ha_manager_for_ynab._api.run_sql_query",
     new_callable=AsyncMock,
     side_effect=RuntimeError("boom"),
@@ -1416,6 +1519,12 @@ async def test_add_transaction_service_uses_current_date_by_default(
             {"for_real": False, "sync": True, "quiet": False},
             "auto_approve failed: boom",
             id=SERVICE_AUTO_APPROVE,
+        ),
+        pytest.param(
+            SERVICE_DELETE_UNUSED_PAYEES,
+            {"for_real": False, "sync": True, "quiet": False},
+            "delete_unused_payees failed: boom",
+            id=SERVICE_DELETE_UNUSED_PAYEES,
         ),
         pytest.param(
             SERVICE_SQLITE_EXPORT,
@@ -1453,6 +1562,7 @@ async def test_register_services_error_paths_raise_home_assistant_error(
     run_sqlite_export: Mock,
     run_add_transaction: Mock,
     run_sql_query: AsyncMock,
+    run_delete_unused_payees: Mock,
     service_name: str,
     data: dict[str, object],
     match: str,

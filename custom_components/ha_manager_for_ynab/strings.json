@@ -96,6 +96,28 @@
       },
       "name": "Auto approve"
     },
+    "delete_unused_payees": {
+      "description": "Run manager-for-ynab delete payees on payees not used by any transaction or scheduled transaction, and return them with a deleted flag.",
+      "fields": {
+        "for_real": {
+          "description": "Delete the unused payees instead of running in dry-run mode.",
+          "name": "For real"
+        },
+        "plan_id": {
+          "description": "YNAB plan ID. Optional when only one plan exists.",
+          "name": "Plan ID"
+        },
+        "quiet": {
+          "description": "Suppress output from the underlying library.",
+          "name": "Quiet"
+        },
+        "sync": {
+          "description": "Sync the SQLite export before finding unused payees.",
+          "name": "Sync"
+        }
+      },
+      "name": "Delete unused payees"
+    },
     "pending_transaction": {
       "description": "Run manager-for-ynab pending transaction and update the sensor.",
       "fields": {

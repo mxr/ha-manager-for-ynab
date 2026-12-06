@@ -40,6 +40,32 @@ auto_approve:
       selector:
         boolean:
 
+delete_unused_payees:
+  fields:
+    plan_id:
+      required: false
+      example: 00000000-0000-0000-0000-000000000000
+      selector:
+        text:
+    for_real:
+      required: true
+      example: false
+      default: false
+      selector:
+        boolean:
+    sync:
+      required: true
+      example: true
+      default: true
+      selector:
+        boolean:
+    quiet:
+      required: true
+      example: false
+      default: false
+      selector:
+        boolean:
+
 sqlite_export:
   fields:
     full_refresh:

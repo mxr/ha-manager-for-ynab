@@ -1,6 +1,7 @@
 """Thin wrappers around external YNAB libraries."""
 
 import asyncio
+import dataclasses
 from collections import defaultdict
 from typing import TYPE_CHECKING
 from typing import Any
@@ -17,6 +18,7 @@ from manager_for_ynab.add_transaction import _split_amount_across_accounts
 from manager_for_ynab.add_transaction import add_transaction_and_move_funds
 from manager_for_ynab.auto_approve import AutoApproveResult
 from manager_for_ynab.auto_approve import auto_approve
+from manager_for_ynab.delete_payees import delete_payees
 from manager_for_ynab.pending_transaction import PendingTransactionResult
 from manager_for_ynab.pending_transaction import pending_transaction
 from sqlite_export_for_ynab._main import sync as sqlite_export_sync
@@ -58,6 +60,30 @@ async def run_pending_transaction(
         quiet=quiet,
         token_override=token,
     )
+
+
+async def run_delete_unused_payees(
+    token: str,
+    db_path: Path,
+    *,
+    plan_id: str | None,
+    for_real: bool,
+    sync: bool,
+    quiet: bool,
+) -> dict[str, Any]:
+    """Delete payees not referenced by any transaction and return them with a deleted flag."""
+
+    result = await delete_payees(
+        plan_id=plan_id,
+        payee_ids=[],
+        for_real=for_real,
+        db=db_path,
+        full_refresh=False,
+        should_sync=sync,
+        token_override=token,
+        quiet=quiet,
+    )
+    return dataclasses.asdict(result)
 
 
 async def run_sqlite_export(
