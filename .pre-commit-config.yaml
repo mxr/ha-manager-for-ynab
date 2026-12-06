@@ -46,7 +46,7 @@ repos:
     - asyncio-for-ynab~=1.95.0
     - coverage
     - homeassistant-stubs
-    - manager-for-ynab~=3.4.0
+    - manager-for-ynab~=3.5.0
     - pytest-asyncio>=1.4.0
     - pytest-homeassistant
     - pytest>=9.0.3
@@ -60,7 +60,7 @@ repos:
     - asyncio-for-ynab~=1.95.0
     - coverage
     - homeassistant-stubs
-    - manager-for-ynab~=3.4.0
+    - manager-for-ynab~=3.5.0
     - pytest-asyncio>=1.4.0
     - pytest-homeassistant
     - pytest>=9.0.3
@@ -78,7 +78,7 @@ repos:
     - asyncio-for-ynab~=1.95.0
     - coverage
     - homeassistant-stubs
-    - manager-for-ynab~=3.4.0
+    - manager-for-ynab~=3.5.0
     - pytest-asyncio>=1.4.0
     - pytest-homeassistant
     - pytest>=9.0.3
