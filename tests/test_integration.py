@@ -240,6 +240,7 @@ async def test_sensor_async_added_to_hass_registers_listener(
     runtime_data.async_set_pending_transaction_updated_count(3)
 
     async_write_ha_state.assert_called_once_with(sensor)
+    assert sensor.native_value == 2
 
 
 @patch.object(
@@ -259,6 +260,7 @@ async def test_sensor_async_added_to_hass_restores_last_state(
     await sensor.async_added_to_hass()
 
     assert runtime_data.pending_transaction_updated_count == 6
+    assert sensor.native_value == 6
     async_get_last_state.assert_awaited_once()
     async_on_remove.assert_called_once()
 

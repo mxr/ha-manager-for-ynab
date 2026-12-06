@@ -9,6 +9,7 @@ from homeassistant.components.sensor import SensorEntityDescription
 from homeassistant.components.sensor import SensorStateClass
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.const import STATE_UNKNOWN
+from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceEntryType
 from homeassistant.helpers.device_registry import DeviceInfo
 
@@ -79,6 +80,7 @@ class ManagerForYnabCountSensor(RestoreSensor):
         self.entity_description = description
         self._native_value_getter = native_value_getter
         self._native_value_setter = native_value_setter
+        self._attr_native_value = native_value_getter(runtime_data)
         self._attr_unique_id = f"{entry_id}_{description.key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry_id)},
@@ -93,22 +95,23 @@ class ManagerForYnabCountSensor(RestoreSensor):
         await super().async_added_to_hass()
 
         if (
-            self.native_value is None
+            self._attr_native_value is None
             and (last_state := await self.async_get_last_state()) is not None
             and last_state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
         ):
             with suppress(ValueError):
                 self._native_value_setter(self._runtime_data, int(last_state.state))
 
+        self._attr_native_value = self._native_value_getter(self._runtime_data)
         self.async_on_remove(
-            self._runtime_data.async_add_listener(self.async_write_ha_state)
+            self._runtime_data.async_add_listener(self._handle_runtime_data_update)
         )
 
-    @property  # zuban: ignore[misc]
-    @override
-    def native_value(self) -> int | None:  # pyright: ignore[reportIncompatibleVariableOverride] # ty: ignore[incompatible-property-override]
-        """Return the latest count."""
-        return self._native_value_getter(self._runtime_data)
+    @callback
+    def _handle_runtime_data_update(self) -> None:
+        """Copy the latest count from runtime data and write state."""
+        self._attr_native_value = self._native_value_getter(self._runtime_data)
+        self.async_write_ha_state()
 
 
 class PendingTransactionUpdatedCountSensor(ManagerForYnabCountSensor):
