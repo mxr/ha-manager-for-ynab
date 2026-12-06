@@ -9,6 +9,7 @@ Home Assistant automations.
 - Optional SQLite DB path configuration
 - `auto_approve` action with `for_real`, `sync`, and `quiet`
 - `pending_transaction` action with `for_real`, `sync`, and `quiet`
+- `delete_unused_payees` action with optional `plan_id`, `for_real`, `sync`, and `quiet`
 - `sqlite_export` action with `full_refresh` and `quiet`
 - `sqlite_query` action with arbitrary SQL and optional sync
 - `add_transaction` action with values resolved from the SQLite export
@@ -54,6 +55,18 @@ This runs `manager-for-ynab.auto_approve.auto_approve(...)` and updates the sens
 
 This runs `manager-for-ynab.pending_transaction.pending_transaction(...)` and updates the sensor to the returned
 `updated_count`.
+
+### `delete_unused_payees`
+
+- `plan_id`: optional, required only when there is more than one plan
+- `for_real`: default `false`
+- `sync`: default `true`
+- `quiet`: default `false`
+
+This runs `manager-for-ynab.delete_payees.delete_payees(...)` against payees not referenced by any transaction,
+subtransaction, scheduled transaction, or scheduled subtransaction. It returns the `plan_id` and a `payees` list of
+`id`, `name`, and `deleted` as response data. In dry-run mode every payee has `deleted: false`; with `for_real`, payees
+YNAB failed to delete stay `deleted: false`.
 
 ### `sqlite_export`
 

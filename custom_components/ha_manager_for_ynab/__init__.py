@@ -33,6 +33,7 @@ from .const import ATTR_CLEARED
 from .const import ATTR_DATE
 from .const import ATTR_FUND
 from .const import ATTR_PAYEE_NAME
+from .const import ATTR_PLAN_ID
 from .const import ATTR_PLAN_NAME
 from .const import ATTR_SQL
 from .const import ATTR_USE_CURRENT_DATE
@@ -44,6 +45,7 @@ from .const import DOMAIN
 from .const import LOGGER
 from .const import SERVICE_ADD_TRANSACTION
 from .const import SERVICE_AUTO_APPROVE
+from .const import SERVICE_DELETE_UNUSED_PAYEES
 from .const import SERVICE_PENDING_TRANSACTION
 from .const import SERVICE_SQLITE_EXPORT
 from .const import SERVICE_SQLITE_QUERY
@@ -88,6 +90,14 @@ PENDING_TRANSACTION_SCHEMA = probatio.Schema(
 )
 AUTO_APPROVE_SCHEMA = probatio.Schema(
     {
+        probatio.Required("for_real", default=False): cv.boolean,
+        probatio.Required("sync", default=True): cv.boolean,
+        probatio.Required("quiet", default=False): cv.boolean,
+    }
+)
+DELETE_UNUSED_PAYEES_SCHEMA = probatio.Schema(
+    {
+        probatio.Optional(ATTR_PLAN_ID): cv.string,
         probatio.Required("for_real", default=False): cv.boolean,
         probatio.Required("sync", default=True): cv.boolean,
         probatio.Required("quiet", default=False): cv.boolean,
@@ -258,6 +268,25 @@ async def _async_register_services(hass: HomeAssistant) -> None:
         if call.data["sync"]:
             _schedule_update_add_transaction_service_schema(hass, runtime_data)
 
+    async def async_handle_delete_unused_payees(call: ServiceCall) -> ServiceResponse:
+        runtime_data = _get_runtime_data(hass)
+        try:
+            result = await _api.run_delete_unused_payees(
+                runtime_data.token,
+                Path(runtime_data.db_path),
+                plan_id=call.data.get(ATTR_PLAN_ID) or None,
+                for_real=call.data["for_real"],
+                sync=call.data["sync"],
+                quiet=call.data["quiet"],
+            )
+        except Exception as err:
+            LOGGER.exception("delete_unused_payees failed")
+            raise HomeAssistantError(f"delete_unused_payees failed: {err}") from err
+
+        if call.data["sync"]:
+            _schedule_update_add_transaction_service_schema(hass, runtime_data)
+        return cast("ServiceResponse", result)
+
     async def async_handle_sqlite_export(call: ServiceCall) -> None:
         runtime_data = _get_runtime_data(hass)
         try:
@@ -333,6 +362,15 @@ async def _async_register_services(hass: HomeAssistant) -> None:
             SERVICE_AUTO_APPROVE,
             async_handle_auto_approve,
             schema=AUTO_APPROVE_SCHEMA,
+        )
+
+    if not hass.services.has_service(DOMAIN, SERVICE_DELETE_UNUSED_PAYEES):
+        hass.services.async_register(
+            DOMAIN,
+            SERVICE_DELETE_UNUSED_PAYEES,
+            async_handle_delete_unused_payees,
+            schema=DELETE_UNUSED_PAYEES_SCHEMA,
+            supports_response=SupportsResponse.OPTIONAL,
         )
 
     if not hass.services.has_service(DOMAIN, SERVICE_SQLITE_EXPORT):
