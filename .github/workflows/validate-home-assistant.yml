@@ -36,7 +36,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
-    - uses: docker://ghcr.io/home-assistant/hassfest:2026.11.3@sha256:067e265db37a2e4639ac906228767283d698f73af981d71a427311ff802539e8
+    - uses: docker://ghcr.io/home-assistant/hassfest:2026.12.1@sha256:e1887c3749b4819ee4987ceb7b3e553758387f902f2aa75d977e3002bdb94965
       with:
         entrypoint: /bin/sh
         args: -o pipefail -c "/usr/src/homeassistant/script/hassfest/docker/entrypoint.sh 2>&1 | tee hassfest.log"
