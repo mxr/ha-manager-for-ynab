@@ -38,11 +38,11 @@ jobs:
       env: '["py314"]'
       os: ubuntu-26.04
       # renovate: datasource=pypi depName=uv
-      uv-version: 0.13.9
+      uv-version: 0.13.10
       # renovate: datasource=pypi depName=tox
-      tox-version: 4.67.15
+      tox-version: 4.67.17
       # renovate: datasource=pypi depName=tox-uv
-      tox-uv-version: 1.37.9
+      tox-uv-version: 1.37.10
   main:
     needs: [changes, main-real]
     if: always()
