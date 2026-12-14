@@ -33,11 +33,11 @@ jobs:
     uses: mxr/workflows/.github/workflows/pre-commit-typing.yml@21f52e0794457e6cfe62c64dda4ffa44540fe878 # v0.4.0
     with:
       # renovate: datasource=pypi depName=uv
-      uv-version: 0.13.10
+      uv-version: 0.13.13
       # renovate: datasource=pypi depName=pre-commit
       pre-commit-version: 4.7.0
       # renovate: datasource=pypi depName=pre-commit-uv
-      pre-commit-uv-version: 4.4.3
+      pre-commit-uv-version: 4.4.4
   typing:
     needs: [changes, typing-real]
     if: always()
