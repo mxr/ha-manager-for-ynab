@@ -48,7 +48,7 @@ repos:
     - homeassistant-stubs
     - manager-for-ynab~=3.5.0
     - pytest-asyncio>=1.4.0
-    - pytest-homeassistant
+    - pytest-homeassistant[bluetooth]
     - pytest>=9.0.3
     - sqlite-export-for-ynab~=3.4.0
 - repo: https://github.com/mxr/pyright-pre-commit
@@ -62,7 +62,7 @@ repos:
     - homeassistant-stubs
     - manager-for-ynab~=3.5.0
     - pytest-asyncio>=1.4.0
-    - pytest-homeassistant
+    - pytest-homeassistant[bluetooth]
     - pytest>=9.0.3
     - sqlite-export-for-ynab~=3.4.0
 - repo: https://github.com/mxr/sync-typing-deps
@@ -80,7 +80,7 @@ repos:
     - homeassistant-stubs
     - manager-for-ynab~=3.5.0
     - pytest-asyncio>=1.4.0
-    - pytest-homeassistant
+    - pytest-homeassistant[bluetooth]
     - pytest>=9.0.3
     - sqlite-export-for-ynab~=3.4.0
 - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -103,7 +103,7 @@ repos:
     - homeassistant-stubs
     - manager-for-ynab~=3.5.0
     - pytest-asyncio>=1.4.0
-    - pytest-homeassistant
+    - pytest-homeassistant[bluetooth]
     - pytest>=9.0.3
     - sqlite-export-for-ynab~=3.4.0
 - repo: https://github.com/rhysd/actionlint
@@ -138,7 +138,7 @@ repos:
     - homeassistant-stubs
     - manager-for-ynab~=3.5.0
     - pytest-asyncio>=1.4.0
-    - pytest-homeassistant
+    - pytest-homeassistant[bluetooth]
     - pytest>=9.0.3
     - sqlite-export-for-ynab~=3.4.0
 - repo: local
