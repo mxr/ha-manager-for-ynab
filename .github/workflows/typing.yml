@@ -30,14 +30,14 @@ jobs:
   typing-real:
     needs: [changes]
     if: needs.changes.outputs.typing_linting_files == 'true'
-    uses: mxr/workflows/.github/workflows/pre-commit-typing.yml@21f52e0794457e6cfe62c64dda4ffa44540fe878 # v0.4.0
+    uses: mxr/workflows/.github/workflows/pre-commit-typing.yml@31c9f686872c69206965faef0a323ec938896c5d # v0.4.1
     with:
       # renovate: datasource=pypi depName=uv
-      uv-version: 0.13.13
+      uv-version: 0.13.15
       # renovate: datasource=pypi depName=pre-commit
       pre-commit-version: 4.7.0
       # renovate: datasource=pypi depName=pre-commit-uv
-      pre-commit-uv-version: 4.4.4
+      pre-commit-uv-version: 4.4.6
   typing:
     needs: [changes, typing-real]
     if: always()
