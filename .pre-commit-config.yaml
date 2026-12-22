@@ -11,6 +11,7 @@ repos:
   hooks:
   - id: doccmd
     name: doccmd-sqlfluff
+    language_version: python3.15
     args:
     - --no-pad-file
     - --language
