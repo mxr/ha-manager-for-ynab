@@ -9,9 +9,14 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: validate-home-assistant-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   changes:
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     outputs:
       integration_files: ${{ steps.filter.outputs.integration_files }}
     steps:
@@ -49,6 +54,7 @@ jobs:
     needs: [changes, hassfest-real]
     if: always()
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
     - env:
         INTEGRATION_FILES: ${{ needs.changes.outputs.integration_files }}
@@ -77,6 +83,7 @@ jobs:
     needs: [changes, hacs-real]
     if: always()
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
     - env:
         INTEGRATION_FILES: ${{ needs.changes.outputs.integration_files }}

@@ -9,9 +9,14 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: typing-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   changes:
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     outputs:
       typing_linting_files: ${{ steps.filter.outputs.typing_linting_files }}
     steps:
@@ -42,6 +47,7 @@ jobs:
     needs: [changes, typing-real]
     if: always()
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
     - env:
         TYPING_LINTING_FILES: ${{ needs.changes.outputs.typing_linting_files }}
