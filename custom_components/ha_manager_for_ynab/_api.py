@@ -86,14 +86,6 @@ async def run_delete_unused_payees(
     return dataclasses.asdict(result)
 
 
-async def run_sqlite_export(
-    token: str, db_path: Path, *, full_refresh: bool, quiet: bool
-) -> None:
-    """Run sqlite-export-for-ynab."""
-
-    await sqlite_export_sync(token, db_path, full_refresh, quiet=quiet)
-
-
 async def run_add_transaction(
     token: str,
     db_path: Path,
@@ -134,6 +126,14 @@ async def run_add_transaction(
     )
     if result != 0:
         raise RuntimeError("manager-for-ynab add_transaction_and_move_funds failed")
+
+
+async def run_sqlite_export(
+    token: str, db_path: Path, *, full_refresh: bool, quiet: bool
+) -> None:
+    """Run sqlite-export-for-ynab."""
+
+    await sqlite_export_sync(token, db_path, full_refresh, quiet=quiet)
 
 
 async def get_add_transaction_options(db_path: Path) -> dict[str, Any]:
