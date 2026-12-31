@@ -73,32 +73,6 @@ if TYPE_CHECKING:
     from homeassistant.helpers.entity import Entity
 
 
-async def seed_db(db_path: Path, seed_path: Path = ADD_TRANSACTION_SEED) -> None:
-    async with aiosqlite.connect(db_path) as con:
-        await con.executescript(seed_path.read_text())
-        await con.commit()
-
-
-async def setup_integration(
-    hass: HomeAssistant,
-    *,
-    entry_id: str = "entry-1",
-    db_path: str = "/tmp/db.sqlite3",
-) -> MockConfigEntry:
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        data={CONF_TOKEN: "token", CONF_DB_PATH: db_path},
-        entry_id=entry_id,
-        title="Manager for YNAB",
-        unique_id=DOMAIN,
-    )
-    entry.add_to_hass(hass)
-
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
-    return entry
-
-
 def test_runtime_data_listener_unsubscribe_is_idempotent() -> None:
     runtime_data = RuntimeData(token="token", db_path="")
     listener = Mock()
@@ -1087,6 +1061,12 @@ async def test_async_setup_entry_refreshes_add_transaction_schema(
     )
 
 
+async def seed_db(db_path: Path, seed_path: Path = ADD_TRANSACTION_SEED) -> None:
+    async with aiosqlite.connect(db_path) as con:
+        await con.executescript(seed_path.read_text())
+        await con.commit()
+
+
 @pytest.mark.asyncio
 async def test_set_add_transaction_service_schema_handles_bad_options(
     hass: HomeAssistant,
@@ -1580,3 +1560,23 @@ async def test_register_services_error_paths_raise_home_assistant_error(
             blocking=True,
             return_response=service_name == SERVICE_SQLITE_QUERY,
         )
+
+
+async def setup_integration(
+    hass: HomeAssistant,
+    *,
+    entry_id: str = "entry-1",
+    db_path: str = "/tmp/db.sqlite3",
+) -> MockConfigEntry:
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_TOKEN: "token", CONF_DB_PATH: db_path},
+        entry_id=entry_id,
+        title="Manager for YNAB",
+        unique_id=DOMAIN,
+    )
+    entry.add_to_hass(hass)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry

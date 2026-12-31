@@ -62,84 +62,6 @@ PLATFORMS: list[Platform] = [Platform.SENSOR]
 SERVICES_YAML_PATH = Path(__file__).parent / "services.yaml"
 
 
-@functools.lru_cache
-def _add_transaction_service_description() -> dict[str, Any]:
-    """Return the static add_transaction service description from services.yaml.
-
-    Cached (no arguments, so this is a single cached value) because the
-    caller is a @callback that runs on the event loop and fires on every
-    setup, sqlite_export, and add_transaction call; without caching it would
-    do a blocking file read and YAML parse on the loop every time instead of
-    once per process.
-    """
-    services = load_yaml_dict(SERVICES_YAML_PATH)
-    return services[SERVICE_ADD_TRANSACTION]
-
-
-def _current_local_date() -> datetime.date:
-    """Return the current date in Home Assistant's local timezone."""
-    return dt_util.now().date()
-
-
-PENDING_TRANSACTION_SCHEMA = probatio.Schema(
-    {
-        probatio.Required("for_real", default=False): cv.boolean,
-        probatio.Required("sync", default=True): cv.boolean,
-        probatio.Required("quiet", default=False): cv.boolean,
-    }
-)
-AUTO_APPROVE_SCHEMA = probatio.Schema(
-    {
-        probatio.Required("for_real", default=False): cv.boolean,
-        probatio.Required("sync", default=True): cv.boolean,
-        probatio.Required("quiet", default=False): cv.boolean,
-    }
-)
-DELETE_UNUSED_PAYEES_SCHEMA = probatio.Schema(
-    {
-        probatio.Optional(ATTR_PLAN_ID): cv.string,
-        probatio.Required("for_real", default=False): cv.boolean,
-        probatio.Required("sync", default=True): cv.boolean,
-        probatio.Required("quiet", default=False): cv.boolean,
-    }
-)
-SQLITE_EXPORT_SCHEMA = probatio.Schema(
-    {
-        probatio.Required("full_refresh", default=False): cv.boolean,
-        probatio.Required("quiet", default=False): cv.boolean,
-    }
-)
-SQLITE_QUERY_SCHEMA = probatio.Schema(
-    {
-        probatio.Required("sync", default=True): cv.boolean,
-        probatio.Required(ATTR_SQL): cv.string,
-    }
-)
-ADD_TRANSACTION_SCHEMA = probatio.Schema(
-    {
-        probatio.Optional(ATTR_PLAN_NAME): cv.string,
-        probatio.Required(ATTR_ACCOUNT_NAME): probatio.All(
-            cv.ensure_list, [cv.string], probatio.Length(min=1)
-        ),
-        probatio.Required(ATTR_PAYEE_NAME): cv.string,
-        probatio.Optional(ATTR_CATEGORY_GROUP_AND_NAME): cv.string,
-        probatio.Required(ATTR_USE_CURRENT_DATE, default=True): cv.boolean,
-        probatio.Required(
-            ATTR_DATE, default=lambda: _current_local_date().isoformat()
-        ): probatio.Coerce(datetime.date.fromisoformat),
-        probatio.Required(ATTR_CLEARED, default=CLEARED_DEFAULT): probatio.In(
-            CLEARED_OPTIONS
-        ),
-        probatio.Required(ATTR_AMOUNT): probatio.Coerce(
-            lambda value: Decimal(str(value))
-        ),
-        probatio.Required(ATTR_FUND, default=True): cv.boolean,
-        probatio.Required("sync", default=True): cv.boolean,
-        probatio.Required("quiet", default=False): cv.boolean,
-    }
-)
-
-
 @dataclass
 class RuntimeData:
     """Mutable runtime state for the config entry."""
@@ -164,9 +86,16 @@ class RuntimeData:
         return unsubscribe
 
     @callback
-    def async_set_pending_transaction_updated_count(self, updated_count: int) -> None:
-        """Store the last successful pending transaction count."""
-        self.pending_transaction_updated_count = updated_count
+    def async_set_auto_approve_approved_count(self, approved_count: int) -> None:
+        """Store the last successful auto approve approved count."""
+        self.auto_approve_approved_count = approved_count
+        for listener in list(self._listeners):
+            listener()
+
+    @callback
+    def async_set_auto_approve_cleared_count(self, cleared_count: int) -> None:
+        """Store the last successful auto approve cleared count."""
+        self.auto_approve_cleared_count = cleared_count
         for listener in list(self._listeners):
             listener()
 
@@ -179,16 +108,9 @@ class RuntimeData:
             listener()
 
     @callback
-    def async_set_auto_approve_approved_count(self, approved_count: int) -> None:
-        """Store the last successful auto approve approved count."""
-        self.auto_approve_approved_count = approved_count
-        for listener in list(self._listeners):
-            listener()
-
-    @callback
-    def async_set_auto_approve_cleared_count(self, cleared_count: int) -> None:
-        """Store the last successful auto approve cleared count."""
-        self.auto_approve_cleared_count = cleared_count
+    def async_set_pending_transaction_updated_count(self, updated_count: int) -> None:
+        """Store the last successful pending transaction count."""
+        self.pending_transaction_updated_count = updated_count
         for listener in list(self._listeners):
             listener()
 
@@ -492,6 +414,84 @@ def _set_add_transaction_service_schema(
     service_helper.async_set_service_schema(
         hass, DOMAIN, SERVICE_ADD_TRANSACTION, description
     )
+
+
+@functools.lru_cache
+def _add_transaction_service_description() -> dict[str, Any]:
+    """Return the static add_transaction service description from services.yaml.
+
+    Cached (no arguments, so this is a single cached value) because the
+    caller is a @callback that runs on the event loop and fires on every
+    setup, sqlite_export, and add_transaction call; without caching it would
+    do a blocking file read and YAML parse on the loop every time instead of
+    once per process.
+    """
+    services = load_yaml_dict(SERVICES_YAML_PATH)
+    return services[SERVICE_ADD_TRANSACTION]
+
+
+def _current_local_date() -> datetime.date:
+    """Return the current date in Home Assistant's local timezone."""
+    return dt_util.now().date()
+
+
+PENDING_TRANSACTION_SCHEMA = probatio.Schema(
+    {
+        probatio.Required("for_real", default=False): cv.boolean,
+        probatio.Required("sync", default=True): cv.boolean,
+        probatio.Required("quiet", default=False): cv.boolean,
+    }
+)
+AUTO_APPROVE_SCHEMA = probatio.Schema(
+    {
+        probatio.Required("for_real", default=False): cv.boolean,
+        probatio.Required("sync", default=True): cv.boolean,
+        probatio.Required("quiet", default=False): cv.boolean,
+    }
+)
+DELETE_UNUSED_PAYEES_SCHEMA = probatio.Schema(
+    {
+        probatio.Optional(ATTR_PLAN_ID): cv.string,
+        probatio.Required("for_real", default=False): cv.boolean,
+        probatio.Required("sync", default=True): cv.boolean,
+        probatio.Required("quiet", default=False): cv.boolean,
+    }
+)
+SQLITE_EXPORT_SCHEMA = probatio.Schema(
+    {
+        probatio.Required("full_refresh", default=False): cv.boolean,
+        probatio.Required("quiet", default=False): cv.boolean,
+    }
+)
+SQLITE_QUERY_SCHEMA = probatio.Schema(
+    {
+        probatio.Required("sync", default=True): cv.boolean,
+        probatio.Required(ATTR_SQL): cv.string,
+    }
+)
+ADD_TRANSACTION_SCHEMA = probatio.Schema(
+    {
+        probatio.Optional(ATTR_PLAN_NAME): cv.string,
+        probatio.Required(ATTR_ACCOUNT_NAME): probatio.All(
+            cv.ensure_list, [cv.string], probatio.Length(min=1)
+        ),
+        probatio.Required(ATTR_PAYEE_NAME): cv.string,
+        probatio.Optional(ATTR_CATEGORY_GROUP_AND_NAME): cv.string,
+        probatio.Required(ATTR_USE_CURRENT_DATE, default=True): cv.boolean,
+        probatio.Required(
+            ATTR_DATE, default=lambda: _current_local_date().isoformat()
+        ): probatio.Coerce(datetime.date.fromisoformat),
+        probatio.Required(ATTR_CLEARED, default=CLEARED_DEFAULT): probatio.In(
+            CLEARED_OPTIONS
+        ),
+        probatio.Required(ATTR_AMOUNT): probatio.Coerce(
+            lambda value: Decimal(str(value))
+        ),
+        probatio.Required(ATTR_FUND, default=True): cv.boolean,
+        probatio.Required("sync", default=True): cv.boolean,
+        probatio.Required("quiet", default=False): cv.boolean,
+    }
+)
 
 
 def _as_string_list(value: object) -> list[str]:
